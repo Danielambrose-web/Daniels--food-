@@ -9,7 +9,7 @@ import CartPage from "./pages/Cart/Cart";
 import Checkout from "./pages/Checkout/Checkout";
 import AboutPage from "./pages/About/About";
 import ContactPage from "./pages/Contact/Contact";
-// import OrderConfirmationPage from "./pages/OderConfirmation/OrderConfirmation";
+import OrderConfirmationPage from "./pages/OderConfirmation/OrderConfirmation";
 
 export default function App() {
   return (
@@ -22,8 +22,8 @@ export default function App() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/cart" element={<CartPage />} />
-        <Route path="/checkout" element={<Checkout/>} />
-        {/*<Route path="/order-confirmation" element={<OrderConfirmationPage />} /> */}
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
       </Routes>
 
       <Footer />

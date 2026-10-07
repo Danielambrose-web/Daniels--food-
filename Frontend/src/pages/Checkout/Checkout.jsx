@@ -14,6 +14,7 @@ function Checkout() {
     phone: "",
     preferredTime: "",
     orderType: "Delivery",
+    address: "",
     message: "",
   });
 
@@ -28,21 +29,45 @@ function Checkout() {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+      ...(name === "orderType" && value === "Pickup" ? { address: "" } : {}),
     }));
   }
 
   function handleSubmit(e) {
     e.preventDefault();
 
-    // For now, we're only handling the frontend flow.
-    console.log("Order submitted:", {
+    const orderDetails = {
+      orderNumber: `FD-${Date.now().toString().slice(-6)}`,
       customer: formData,
       items: cart,
       total,
-    });
+    };
+
+    const whatsappMessage = [
+      `New food order ${orderDetails.orderNumber}`,
+      "",
+      "ORDER SUMMARY",
+      ...cart.map(
+        (item) =>
+          `${item.quantity} x ${item.name} — ₦${(item.price * item.quantity).toLocaleString()}`
+      ),
+      `Total: ₦${total.toLocaleString()}`,
+      "",
+      "CUSTOMER DETAILS",
+      `Name: ${formData.fullName}`,
+      `Phone: ${formData.phone}`,
+      `Email: ${formData.email}`,
+      `Order type: ${formData.orderType}`,
+      `Preferred time: ${formData.preferredTime}`,
+      `Address: ${formData.address || "Pickup"}`,
+      `Instructions: ${formData.message || "None"}`,
+    ].join("\n");
+    const whatsappUrl = `https://wa.me/2347046253879?text=${encodeURIComponent(whatsappMessage)}`;
 
     clearCart();
-    navigate("/order-confirmation");
+    navigate("/order-confirmation", {
+      state: { ...orderDetails, whatsappUrl },
+    });
   }
 
   if (cart.length === 0) {
@@ -183,6 +208,21 @@ function Checkout() {
               </div>
             </div>
 
+            {formData.orderType !== "Pickup" && (
+              <div className="form-group">
+                <label htmlFor="address">Delivery / Event Address</label>
+                <textarea
+                  id="address"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Enter the full delivery or event address"
+                  rows="3"
+                  required
+                />
+              </div>
+            )}
+
             <div className="form-group">
               <label htmlFor="message">Message</label>
 
@@ -197,9 +237,9 @@ function Checkout() {
             </div>
 
             <Button
-              label="Submit Order"
+              label="Review Order"
               variant="primary"
-              onClick={() => {}}
+              type="submit"
             />
           </form>
         </section>
