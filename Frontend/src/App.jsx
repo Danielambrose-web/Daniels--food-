@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
+import ScrollToTop from "./components/ScrollToTop";
 
 import HomePage from "./pages/Home/Home";
 import MenuPage from "./pages/Menu/Menu";
@@ -14,6 +15,7 @@ import OrderConfirmationPage from "./pages/OderConfirmation/OrderConfirmation";
 export default function App() {
   return (
     <div className="app-container">
+      <ScrollToTop />
       <Navbar />
 
       <Routes>
