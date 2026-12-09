@@ -107,31 +107,39 @@ export default function Analytics() {
               </tr>
             </thead>
             <tbody>
-              {monthlyAnalytics.bestPerformingDishes.map((dish) => {
-                const isPositive = dish.trend >= 0;
-                const trendLabel = isPositive ? `+${dish.trend}%` : `${dish.trend}%`;
-                return (
-                  <tr key={dish.id}>
-                    <td className="cell-strong">{dish.name}</td>
-                    <td className="cell-muted">{dish.category}</td>
-                    <td className="cell-strong">
-                      {dish.unitsSold.toLocaleString("en-NG")}
-                    </td>
-                    <td className="cell-strong">{formatNaira(dish.revenue)}</td>
-                    <td>
-                      <span
-                        className={`analytics-trend ${
-                          isPositive
-                            ? "analytics-trend--up"
-                            : "analytics-trend--down"
-                        }`}
-                      >
-                        {trendLabel}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
+              {monthlyAnalytics.bestPerformingDishes.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="analytics-empty">
+                    No menu items added yet.
+                  </td>
+                </tr>
+              ) : (
+                monthlyAnalytics.bestPerformingDishes.map((dish) => {
+                  const isPositive = dish.trend >= 0;
+                  const trendLabel = isPositive ? `+${dish.trend}%` : `${dish.trend}%`;
+                  return (
+                    <tr key={dish.id}>
+                      <td className="cell-strong">{dish.name}</td>
+                      <td className="cell-muted">{dish.category}</td>
+                      <td className="cell-strong">
+                        {dish.unitsSold.toLocaleString("en-NG")}
+                      </td>
+                      <td className="cell-strong">{formatNaira(dish.revenue)}</td>
+                      <td>
+                        <span
+                          className={`analytics-trend ${
+                            isPositive
+                              ? "analytics-trend--up"
+                              : "analytics-trend--down"
+                          }`}
+                        >
+                          {trendLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

@@ -19,7 +19,17 @@ import {
   pushMenuItemUpdate,
 } from "../services/menuApi";
 
-const STORAGE_KEY = "daniels-food-admin-v1";
+const STORAGE_KEY = "daniels-food-admin-v2";
+const LEGACY_STORAGE_KEY = "daniels-food-admin-v1";
+const TEMP_SEED_IDS = new Set([
+  "menu-1",
+  "menu-2",
+  "menu-3",
+  "menu-4",
+  "menu-5",
+  "menu-6",
+  "menu-7",
+]);
 
 function loadInitialState() {
   try {
@@ -27,20 +37,37 @@ function loadInitialState() {
       return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
     }
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
-    }
-    const parsed = JSON.parse(raw);
-    return {
-      orders:
-        Array.isArray(parsed.orders) && parsed.orders.length > 0
-          ? parsed.orders
-          : INITIAL_ORDERS,
-      menuItems:
-        Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        orders:
+          Array.isArray(parsed.orders) && parsed.orders.length > 0
+            ? parsed.orders
+            : INITIAL_ORDERS,
+        menuItems: Array.isArray(parsed.menuItems)
           ? parsed.menuItems
           : INITIAL_MENU_ITEMS,
-    };
+      };
+    }
+
+    // Migrate from v1 while clearing out temporary seed menu items
+    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacyParsed = JSON.parse(legacyRaw);
+      const customItems = Array.isArray(legacyParsed.menuItems)
+        ? legacyParsed.menuItems.filter((item) => !TEMP_SEED_IDS.has(item.id))
+        : INITIAL_MENU_ITEMS;
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return {
+        orders:
+          Array.isArray(legacyParsed.orders) && legacyParsed.orders.length > 0
+            ? legacyParsed.orders
+            : INITIAL_ORDERS,
+        menuItems: customItems,
+      };
+    }
+
+    return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
   } catch {
     return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
   }

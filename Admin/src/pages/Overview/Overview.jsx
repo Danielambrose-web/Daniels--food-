@@ -111,36 +111,42 @@ export default function Overview({ onNavigate }) {
             <h2 className="panel-card__title">Top Dishes Today</h2>
           </div>
 
-          <ul className="top-dishes">
-            {topDishesToday.map((dish) => (
-              <li key={dish.id} className="top-dishes__item">
-                <div className="top-dishes__left">
-                  <div className="top-dishes__thumb" aria-hidden={!dish.image}>
-                    {dish.image ? (
-                      <img
-                        src={dish.image}
-                        alt={dish.name}
-                        className="top-dishes__img"
-                      />
-                    ) : (
-                      dish.emoji
-                    )}
+          {topDishesToday.length === 0 ? (
+            <div className="top-dishes__empty">
+              No menu items added yet.
+            </div>
+          ) : (
+            <ul className="top-dishes">
+              {topDishesToday.map((dish) => (
+                <li key={dish.id} className="top-dishes__item">
+                  <div className="top-dishes__left">
+                    <div className="top-dishes__thumb" aria-hidden={!dish.image}>
+                      {dish.image ? (
+                        <img
+                          src={dish.image}
+                          alt={dish.name}
+                          className="top-dishes__img"
+                        />
+                      ) : (
+                        dish.emoji
+                      )}
+                    </div>
+                    <div>
+                      <div className="top-dishes__name">{dish.name}</div>
+                      <div className="top-dishes__count">{dish.ordersCount} orders</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="top-dishes__name">{dish.name}</div>
-                    <div className="top-dishes__count">{dish.ordersCount} orders</div>
-                  </div>
-                </div>
 
-                <div className="top-dishes__bar-track" aria-hidden="true">
-                  <div
-                    className="top-dishes__bar-fill"
-                    style={{ width: `${Math.round(dish.ratio * 100)}%` }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="top-dishes__bar-track" aria-hidden="true">
+                    <div
+                      className="top-dishes__bar-fill"
+                      style={{ width: `${Math.round(dish.ratio * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 

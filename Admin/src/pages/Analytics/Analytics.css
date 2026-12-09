@@ -39,6 +39,12 @@
   color: var(--coral-text);
 }
 
+.analytics-empty {
+  text-align: center;
+  padding: 28px 20px !important;
+  color: var(--text-muted);
+}
+
 @media (max-width: 1120px) {
   .analytics__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
