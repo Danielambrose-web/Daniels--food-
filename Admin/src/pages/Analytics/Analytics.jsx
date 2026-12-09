@@ -11,17 +11,10 @@ import { formatCompactNaira, formatNaira } from "../../utils/formatters";
 import "./Analytics.css";
 
 export default function Analytics() {
-  const { weeklyRevenue, monthlyAnalytics } = useAdmin();
+  const { monthlyAnalytics } = useAdmin();
 
-  const dailyRevenueData = weeklyRevenue.map((day) => ({
-    ...day,
-    muted: day.label === "Sun",
-  }));
-
-  const hourlyData = monthlyAnalytics.hourlyOrders.map((slot) => ({
-    ...slot,
-    muted: !slot.peak,
-  }));
+  const dailyRevenueData = monthlyAnalytics.dailyRevenue;
+  const hourlyData = monthlyAnalytics.hourlyOrders;
 
   return (
     <div className="analytics-page">

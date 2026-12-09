@@ -7,6 +7,7 @@ import {
 } from "../../components/Icons";
 import MenuItemModal from "../../components/MenuItemModal/MenuItemModal";
 import { useAdmin } from "../../context/useAdmin";
+import { filterMenuItems, getMenuCategories } from "../../services/menuService";
 import { formatNaira } from "../../utils/formatters";
 import "./MenuItems.css";
 
@@ -41,29 +42,20 @@ export default function MenuItems() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [filterOpen]);
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(menuItems.map((item) => item.category)));
-    return ["All", ...unique];
-  }, [menuItems]);
+  const categories = useMemo(
+    () => getMenuCategories(menuItems),
+    [menuItems]
+  );
 
-  const filteredItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return menuItems.filter((item) => {
-      const matchesCat =
-        selectedCategory === "All" || item.category === selectedCategory;
-      if (!matchesCat) return false;
-
-      if (availabilityFilter === "Available" && !item.available) return false;
-      if (availabilityFilter === "Unavailable" && item.available) return false;
-
-      if (!query) return true;
-      return (
-        item.name.toLowerCase().includes(query) ||
-        item.category.toLowerCase().includes(query) ||
-        (item.description || "").toLowerCase().includes(query)
-      );
-    });
-  }, [menuItems, searchQuery, selectedCategory, availabilityFilter]);
+  const filteredItems = useMemo(
+    () =>
+      filterMenuItems(menuItems, {
+        searchQuery,
+        category: selectedCategory,
+        availability: availabilityFilter,
+      }),
+    [menuItems, searchQuery, selectedCategory, availabilityFilter]
+  );
 
   const hasActiveFilters =
     selectedCategory !== "All" || availabilityFilter !== "All";

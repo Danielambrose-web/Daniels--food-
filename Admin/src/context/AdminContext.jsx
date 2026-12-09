@@ -1,114 +1,85 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdminContext } from "./AdminContextInstance";
+import { INITIAL_MENU_ITEMS, INITIAL_ORDERS } from "../data/initialData";
+import { isBackendConfigured } from "../services/apiClient";
 import {
-  INITIAL_MENU_ITEMS,
-  INITIAL_ORDERS,
-  ORDERS_BY_HOUR_BASE,
-  WEEKLY_REVENUE_BASE,
-} from "../data/initialData";
+  computeOrderCounts,
+  fetchOrders,
+  loadLocalOrders,
+  patchOrderStatus,
+  saveLocalOrders,
+} from "../services/ordersService";
 import {
+  createMenuItemRemote,
+  deleteMenuItemRemote,
+  fetchMenuItems,
   loadFrequentImages,
+  loadLocalMenuItems,
   saveFrequentImages,
+  saveLocalMenuItems,
+  toggleMenuAvailabilityRemote,
+  updateMenuItemRemote,
   upsertFrequentImage,
-} from "../utils/imageStorage";
-import {
-  isBackendConfigured,
-  pushMenuAvailability,
-  pushMenuItemCreate,
-  pushMenuItemDelete,
-  pushMenuItemUpdate,
-} from "../services/menuApi";
-
-const STORAGE_KEY = "daniels-food-admin-v2";
-const LEGACY_STORAGE_KEY = "daniels-food-admin-v1";
-const TEMP_SEED_IDS = new Set([
-  "menu-1",
-  "menu-2",
-  "menu-3",
-  "menu-4",
-  "menu-5",
-  "menu-6",
-  "menu-7",
-]);
-
-function loadInitialState() {
-  try {
-    if (typeof window === "undefined") {
-      return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
-    }
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        orders:
-          Array.isArray(parsed.orders) && parsed.orders.length > 0
-            ? parsed.orders
-            : INITIAL_ORDERS,
-        menuItems: Array.isArray(parsed.menuItems)
-          ? parsed.menuItems
-          : INITIAL_MENU_ITEMS,
-      };
-    }
-
-    // Migrate from v1 while clearing out temporary seed menu items
-    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacyRaw) {
-      const legacyParsed = JSON.parse(legacyRaw);
-      const customItems = Array.isArray(legacyParsed.menuItems)
-        ? legacyParsed.menuItems.filter((item) => !TEMP_SEED_IDS.has(item.id))
-        : INITIAL_MENU_ITEMS;
-      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
-      return {
-        orders:
-          Array.isArray(legacyParsed.orders) && legacyParsed.orders.length > 0
-            ? legacyParsed.orders
-            : INITIAL_ORDERS,
-        menuItems: customItems,
-      };
-    }
-
-    return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
-  } catch {
-    return { orders: INITIAL_ORDERS, menuItems: INITIAL_MENU_ITEMS };
-  }
-}
+} from "../services/menuService";
+import { computeOverviewSummary } from "../services/overviewService";
+import { computeAnalyticsSummary } from "../services/analyticsService";
 
 export function AdminProvider({ children }) {
-  const [initial] = useState(loadInitialState);
-  const [orders, setOrders] = useState(initial.orders);
-  const [menuItems, setMenuItems] = useState(initial.menuItems);
+  const [orders, setOrders] = useState(loadLocalOrders);
+  const [menuItems, setMenuItems] = useState(loadLocalMenuItems);
   const [frequentImages, setFrequentImages] = useState(() =>
-    loadFrequentImages(initial.menuItems)
+    loadFrequentImages(menuItems)
   );
   const [readOrderAlerts, setReadOrderAlerts] = useState([]);
   const [syncNotice, setSyncNotice] = useState("");
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ orders, menuItems })
-      );
-    } catch {
-      // Ignore storage quota / privacy mode restrictions
-    }
-  }, [orders, menuItems]);
+    saveLocalOrders(orders);
+  }, [orders]);
+
+  useEffect(() => {
+    saveLocalMenuItems(menuItems);
+  }, [menuItems]);
 
   useEffect(() => {
     saveFrequentImages(frequentImages);
   }, [frequentImages]);
 
-  const updateOrderStatus = (orderId, nextStatus) => {
+  // Hydrate from backend API when VITE_API_URL is configured
+  useEffect(() => {
+    if (!isBackendConfigured()) return undefined;
+    let active = true;
+
+    Promise.all([fetchOrders(), fetchMenuItems()])
+      .then(([ordersRes, menuRes]) => {
+        if (!active) return;
+        if (ordersRes.synced) setOrders(ordersRes.orders);
+        if (menuRes.synced) setMenuItems(menuRes.menuItems);
+      })
+      .catch(() => {
+        // Retain local cached state when backend is unreachable
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateOrderStatus = async (orderId, nextStatus) => {
     setOrders((prev) =>
       prev.map((order) =>
         order.id === orderId ? { ...order, status: nextStatus } : order
       )
     );
+
+    try {
+      await patchOrderStatus(orderId, nextStatus);
+    } catch {
+      // Keep optimistic status locally if backend is unreachable
+    }
   };
 
-  const acceptOrder = (orderId) => {
-    updateOrderStatus(orderId, "Preparing");
-  };
+  const acceptOrder = (orderId) => updateOrderStatus(orderId, "Preparing");
 
   const recordImageUsage = (imageSrc, imageName) => {
     if (!imageSrc) return;
@@ -144,7 +115,7 @@ export function AdminProvider({ children }) {
     }
 
     try {
-      const result = await pushMenuItemCreate(itemData);
+      const result = await createMenuItemRemote(itemData);
       if (result.synced && result.item?.image) {
         setMenuItems((prev) =>
           prev.map((item) =>
@@ -205,7 +176,7 @@ export function AdminProvider({ children }) {
     }
 
     try {
-      const result = await pushMenuItemUpdate(itemId, updates);
+      const result = await updateMenuItemRemote(itemId, updates);
       if (result.synced && result.item?.image) {
         setMenuItems((prev) =>
           prev.map((item) =>
@@ -232,7 +203,7 @@ export function AdminProvider({ children }) {
     );
 
     try {
-      await pushMenuAvailability(itemId, nextAvailable);
+      await toggleMenuAvailabilityRemote(itemId, nextAvailable);
     } catch {
       // Keep local change intact if backend is offline
     }
@@ -241,7 +212,7 @@ export function AdminProvider({ children }) {
   const deleteMenuItem = async (itemId) => {
     setMenuItems((prev) => prev.filter((item) => item.id !== itemId));
     try {
-      await pushMenuItemDelete(itemId);
+      await deleteMenuItemRemote(itemId);
     } catch {
       // Keep local deletion intact if backend is offline
     }
@@ -264,105 +235,9 @@ export function AdminProvider({ children }) {
   };
 
   const derived = useMemo(() => {
-    const orderCounts = {
-      All: orders.length,
-      Pending: 0,
-      Preparing: 0,
-      Ready: 0,
-      Delivered: 0,
-      Cancelled: 0,
-    };
-
-    let todayRevenue = 0;
-    let activeOrderCount = 0;
-    let prepSum = 0;
-    const dishUnitsToday = {};
-
-    for (const order of orders) {
-      if (orderCounts[order.status] !== undefined) {
-        orderCounts[order.status] += 1;
-      }
-      if (order.status !== "Cancelled") {
-        todayRevenue += Number(order.total) || 0;
-        activeOrderCount += 1;
-        prepSum += Number(order.prepMinutes) || 24;
-
-        for (const line of order.items || []) {
-          const key = line.name;
-          dishUnitsToday[key] =
-            (dishUnitsToday[key] || 0) + (Number(line.quantity) || 1);
-        }
-      }
-    }
-
-    const avgPrepMinutes =
-      activeOrderCount > 0 ? Math.round(prepSum / activeOrderCount) : 0;
-
-    const recentOrders = orders.slice(0, 5);
-
-    const baselineTodayOrders = {
-      "Jollof Rice": 27,
-      "Suya Platter": 19,
-      "Egusi Soup": 18,
-      "Grilled Chicken": 14,
-      "Pepper Soup": 12,
-    };
-
-    const dishStats = menuItems
-      .map((item) => {
-        const liveQty = dishUnitsToday[item.name] || 0;
-        const ordersCount = (baselineTodayOrders[item.name] || 4) + liveQty;
-        return {
-          id: item.id,
-          name: item.name,
-          category: item.category,
-          emoji: item.emoji,
-          image: item.image || "",
-          ordersCount,
-          price: item.price,
-          baseMonthlyUnits: item.baseMonthlyUnits || 0,
-          trend: item.trend ?? 8,
-          liveQty,
-        };
-      })
-      .sort((a, b) => b.ordersCount - a.ordersCount);
-
-    const maxDishCount = dishStats[0]?.ordersCount || 1;
-    const topDishesToday = dishStats.slice(0, 5).map((dish) => ({
-      ...dish,
-      ratio: Math.max(0.18, dish.ordersCount / maxDishCount),
-    }));
-
-    const weeklyRevenue = [
-      ...WEEKLY_REVENUE_BASE,
-      {
-        label: "Sun",
-        value: Math.round(todayRevenue * 0.42),
-        orders: activeOrderCount,
-        muted: true,
-      },
-    ];
-
-    const revenueThisMonth = 1555500 + todayRevenue;
-    const ordersThisMonth = 1004 + orders.length;
-    const avgOrderValue =
-      activeOrderCount > 0 ? Math.round(todayRevenue / activeOrderCount) : 0;
-    const completionRate =
-      orders.length > 0
-        ? (((orders.length - orderCounts.Cancelled) / orders.length) * 100).toFixed(1)
-        : "0.0";
-
-    const bestPerformingDishes = [...dishStats]
-      .map((dish) => {
-        const unitsSold = (dish.baseMonthlyUnits || 0) + dish.liveQty;
-        return {
-          ...dish,
-          unitsSold,
-          revenue: unitsSold * dish.price,
-        };
-      })
-      .sort((a, b) => b.revenue - a.revenue)
-      .slice(0, 5);
+    const orderCounts = computeOrderCounts(orders);
+    const overviewSummary = computeOverviewSummary({ orders, menuItems });
+    const monthlyAnalytics = computeAnalyticsSummary({ orders, menuItems });
 
     const pendingOrders = orders.filter((order) => order.status === "Pending");
     const unreadAlertsCount = pendingOrders.filter(
@@ -372,21 +247,8 @@ export function AdminProvider({ children }) {
     return {
       orderCounts,
       pendingCount: orderCounts.Pending,
-      todayRevenue,
-      totalOrdersToday: orders.length,
-      avgPrepMinutes,
-      customersToday: 104 + orders.length,
-      recentOrders,
-      topDishesToday,
-      weeklyRevenue,
-      monthlyAnalytics: {
-        revenueThisMonth,
-        ordersThisMonth,
-        avgOrderValue,
-        completionRate,
-        hourlyOrders: ORDERS_BY_HOUR_BASE,
-        bestPerformingDishes,
-      },
+      ...overviewSummary,
+      monthlyAnalytics,
       pendingOrders,
       unreadAlertsCount,
     };

@@ -3,6 +3,7 @@ import { SearchIcon } from "../../components/Icons";
 import StatusBadge from "../../components/StatusBadge/StatusBadge";
 import OrderModal from "../../components/OrderModal/OrderModal";
 import { useAdmin } from "../../context/useAdmin";
+import { filterOrders } from "../../services/ordersService";
 import { formatMinutesAgo, formatNaira } from "../../utils/formatters";
 import "./Orders.css";
 
@@ -14,19 +15,10 @@ export default function Orders() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState(null);
 
-  const filteredOrders = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return orders.filter((order) => {
-      const matchesTab = activeTab === "All" || order.status === activeTab;
-      if (!matchesTab) return false;
-      if (!query) return true;
-      return (
-        order.id.toLowerCase().includes(query) ||
-        order.customer.toLowerCase().includes(query) ||
-        order.itemsSummary.toLowerCase().includes(query)
-      );
-    });
-  }, [orders, activeTab, searchQuery]);
+  const filteredOrders = useMemo(
+    () => filterOrders(orders, { status: activeTab, searchQuery }),
+    [orders, activeTab, searchQuery]
+  );
 
   const selectedOrder = selectedOrderId
     ? orders.find((order) => order.id === selectedOrderId) || null

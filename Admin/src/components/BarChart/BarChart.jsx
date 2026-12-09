@@ -14,8 +14,11 @@ export default function BarChart({
     <div className="bar-chart">
       <div className="bar-chart__bars" style={{ height: `${height}px` }}>
         {data.map((item, idx) => {
-          const pct = Math.max(8, Math.round((item.value / maxValue) * 100));
-          const isMuted = Boolean(item.muted);
+          const pct =
+            item.value === 0
+              ? 4
+              : Math.max(8, Math.round((item.value / maxValue) * 100));
+          const isMuted = Boolean(item.muted) || item.value === 0;
           const tooltipText = formatTooltip
             ? formatTooltip(item)
             : `${item.label}: ${item.value}`;
