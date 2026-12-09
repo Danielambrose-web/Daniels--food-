@@ -1,0 +1,36 @@
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.status-badge--preparing {
+  background-color: var(--orange-bg);
+  color: var(--orange-text);
+}
+
+.status-badge--pending {
+  background-color: var(--amber-bg);
+  color: var(--amber-text);
+}
+
+.status-badge--ready {
+  background-color: var(--green-soft);
+  color: var(--green-primary);
+}
+
+.status-badge--delivered {
+  background-color: var(--gray-pill-bg);
+  color: var(--gray-pill-text);
+}
+
+.status-badge--cancelled {
+  background-color: var(--coral-bg);
+  color: var(--coral-text);
+}

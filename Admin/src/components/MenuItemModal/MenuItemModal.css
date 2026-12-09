@@ -1,0 +1,181 @@
+.menu-modal {
+  width: 100%;
+  max-width: 500px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-modal__header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.menu-modal__header h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.menu-modal__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-modal__form {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.menu-modal__row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.menu-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu-modal__field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.menu-modal__field input,
+.menu-modal__field textarea {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.menu-modal__field input:focus,
+.menu-modal__field textarea:focus {
+  border-color: var(--green-primary);
+}
+
+.menu-modal__emoji-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menu-modal__emoji-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-subtle);
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-modal__emoji-btn.is-selected {
+  border-color: var(--green-primary);
+  background-color: var(--green-soft);
+}
+
+.menu-modal__availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.menu-modal__availability input {
+  accent-color: var(--green-primary);
+  width: 16px;
+  height: 16px;
+}
+
+.menu-modal__footer {
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.menu-modal__actions,
+.menu-modal__delete-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-modal__delete-confirm span {
+  font-size: 12.5px;
+  color: var(--coral-text);
+  font-weight: 600;
+}
+
+.menu-modal__btn-ghost {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.menu-modal__btn-primary {
+  border: none;
+  background-color: var(--green-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+}
+
+.menu-modal__btn-primary:hover {
+  background-color: var(--green-hover);
+}
+
+.menu-modal__btn-danger {
+  border: 1px solid #f5c6c6;
+  background-color: var(--coral-bg);
+  color: var(--coral-text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 13px;
+  border-radius: 8px;
+}
+
+@media (max-width: 520px) {
+  .menu-modal__row {
+    grid-template-columns: 1fr;
+  }
+}

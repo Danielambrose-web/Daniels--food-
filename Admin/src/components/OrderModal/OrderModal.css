@@ -1,0 +1,211 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(20, 24, 21, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 60;
+}
+
+.order-modal {
+  width: 100%;
+  max-width: 520px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.order-modal__header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-modal__title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.order-modal__title-row h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.order-modal__meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.order-modal__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-modal__close:hover {
+  background: var(--bg-subtle);
+}
+
+.order-modal__body {
+  padding: 20px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.order-modal__section h3 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.order-modal__details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+
+.order-modal__details-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.order-modal__label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.order-modal__note {
+  margin-top: 10px;
+  background-color: var(--amber-bg);
+  color: var(--amber-text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.order-modal__note p {
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+
+.order-modal__items {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.order-modal__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.order-modal__item:last-child {
+  border-bottom: none;
+}
+
+.order-modal__total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px 0;
+  font-size: 15px;
+}
+
+.order-modal__total strong {
+  font-size: 17px;
+  color: var(--green-primary);
+}
+
+.order-modal__footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-color);
+  background-color: var(--bg-canvas);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-modal__btn-ghost {
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.order-modal__btn-primary {
+  border: none;
+  background-color: var(--green-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+}
+
+.order-modal__btn-primary:hover {
+  background-color: var(--green-hover);
+}
+
+.order-modal__btn-danger {
+  border: 1px solid #f5c6c6;
+  background-color: var(--coral-bg);
+  color: var(--coral-text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+@media (max-width: 520px) {
+  .order-modal__details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-modal__footer {
+    flex-wrap: wrap;
+  }
+}
