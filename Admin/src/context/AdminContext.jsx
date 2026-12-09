@@ -6,6 +6,18 @@ import {
   ORDERS_BY_HOUR_BASE,
   WEEKLY_REVENUE_BASE,
 } from "../data/initialData";
+import {
+  loadFrequentImages,
+  saveFrequentImages,
+  upsertFrequentImage,
+} from "../utils/imageStorage";
+import {
+  isBackendConfigured,
+  pushMenuAvailability,
+  pushMenuItemCreate,
+  pushMenuItemDelete,
+  pushMenuItemUpdate,
+} from "../services/menuApi";
 
 const STORAGE_KEY = "daniels-food-admin-v1";
 
@@ -20,7 +32,10 @@ function loadInitialState() {
     }
     const parsed = JSON.parse(raw);
     return {
-      orders: Array.isArray(parsed.orders) && parsed.orders.length > 0 ? parsed.orders : INITIAL_ORDERS,
+      orders:
+        Array.isArray(parsed.orders) && parsed.orders.length > 0
+          ? parsed.orders
+          : INITIAL_ORDERS,
       menuItems:
         Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0
           ? parsed.menuItems
@@ -35,7 +50,11 @@ export function AdminProvider({ children }) {
   const [initial] = useState(loadInitialState);
   const [orders, setOrders] = useState(initial.orders);
   const [menuItems, setMenuItems] = useState(initial.menuItems);
+  const [frequentImages, setFrequentImages] = useState(() =>
+    loadFrequentImages(initial.menuItems)
+  );
   const [readOrderAlerts, setReadOrderAlerts] = useState([]);
+  const [syncNotice, setSyncNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -47,6 +66,10 @@ export function AdminProvider({ children }) {
       // Ignore storage quota / privacy mode restrictions
     }
   }, [orders, menuItems]);
+
+  useEffect(() => {
+    saveFrequentImages(frequentImages);
+  }, [frequentImages]);
 
   const updateOrderStatus = (orderId, nextStatus) => {
     setOrders((prev) =>
@@ -60,7 +83,18 @@ export function AdminProvider({ children }) {
     updateOrderStatus(orderId, "Preparing");
   };
 
-  const addMenuItem = (itemData) => {
+  const recordImageUsage = (imageSrc, imageName) => {
+    if (!imageSrc) return;
+    setFrequentImages((prev) =>
+      upsertFrequentImage(prev, { src: imageSrc, name: imageName })
+    );
+  };
+
+  const removeFrequentImage = (imageId) => {
+    setFrequentImages((prev) => prev.filter((entry) => entry.id !== imageId));
+  };
+
+  const addMenuItem = async (itemData) => {
     const newItem = {
       id: `menu-${Date.now()}`,
       name: itemData.name.trim(),
@@ -68,50 +102,138 @@ export function AdminProvider({ children }) {
       price: Number(itemData.price) || 0,
       description: itemData.description?.trim() || "",
       emoji: itemData.emoji || "🍽️",
+      image: itemData.image || "",
+      imageName: itemData.imageName || itemData.name.trim(),
       accentBg: "#F3F2EE",
       available: itemData.available !== false,
       baseMonthlyUnits: 0,
       trend: 12,
       prepMinutes: Number(itemData.prepMinutes) || 20,
     };
+
     setMenuItems((prev) => [...prev, newItem]);
+    if (newItem.image) {
+      recordImageUsage(newItem.image, newItem.imageName);
+    }
+
+    try {
+      const result = await pushMenuItemCreate(itemData);
+      if (result.synced && result.item?.image) {
+        setMenuItems((prev) =>
+          prev.map((item) =>
+            item.id === newItem.id ? { ...item, image: result.item.image } : item
+          )
+        );
+        setSyncNotice(`"${newItem.name}" pushed to backend.`);
+      } else {
+        setSyncNotice(`"${newItem.name}" saved locally (ready to push to backend).`);
+      }
+    } catch (error) {
+      setSyncNotice(error.message || "Saved locally; backend sync pending.");
+    }
+
     return newItem;
   };
 
-  const updateMenuItem = (itemId, updates) => {
+  const updateMenuItem = async (itemId, updates) => {
+    const previous = menuItems.find((item) => item.id === itemId);
+    const cleanedUpdates = {
+      name: updates.name?.trim() ?? previous?.name ?? "",
+      category: updates.category?.trim() || previous?.category || "Specials",
+      price:
+        updates.price !== undefined
+          ? Number(updates.price) || 0
+          : previous?.price ?? 0,
+      prepMinutes:
+        updates.prepMinutes !== undefined
+          ? Number(updates.prepMinutes) || 20
+          : previous?.prepMinutes ?? 20,
+      description:
+        updates.description !== undefined
+          ? updates.description.trim()
+          : previous?.description || "",
+      emoji: updates.emoji ?? previous?.emoji ?? "🍽️",
+      image: updates.image !== undefined ? updates.image : previous?.image || "",
+      imageName:
+        updates.imageName !== undefined
+          ? updates.imageName
+          : previous?.imageName || updates.name?.trim() || "",
+      available:
+        updates.available !== undefined
+          ? updates.available
+          : previous?.available !== false,
+    };
+
     setMenuItems((prev) =>
       prev.map((item) =>
-        item.id === itemId
-          ? {
-              ...item,
-              ...updates,
-              price: updates.price !== undefined ? Number(updates.price) || 0 : item.price,
-            }
-          : item
+        item.id === itemId ? { ...item, ...cleanedUpdates } : item
       )
     );
+
+    if (cleanedUpdates.image) {
+      recordImageUsage(
+        cleanedUpdates.image,
+        cleanedUpdates.imageName || cleanedUpdates.name
+      );
+    }
+
+    try {
+      const result = await pushMenuItemUpdate(itemId, updates);
+      if (result.synced && result.item?.image) {
+        setMenuItems((prev) =>
+          prev.map((item) =>
+            item.id === itemId ? { ...item, image: result.item.image } : item
+          )
+        );
+        setSyncNotice(`"${cleanedUpdates.name}" updated on backend.`);
+      } else {
+        setSyncNotice(`"${cleanedUpdates.name}" saved locally (ready to push to backend).`);
+      }
+    } catch (error) {
+      setSyncNotice(error.message || "Saved locally; backend sync pending.");
+    }
   };
 
-  const toggleMenuItemAvailability = (itemId) => {
+  const toggleMenuItemAvailability = async (itemId) => {
+    const target = menuItems.find((item) => item.id === itemId);
+    const nextAvailable = target ? !target.available : true;
+
     setMenuItems((prev) =>
       prev.map((item) =>
         item.id === itemId ? { ...item, available: !item.available } : item
       )
     );
+
+    try {
+      await pushMenuAvailability(itemId, nextAvailable);
+    } catch {
+      // Keep local change intact if backend is offline
+    }
   };
 
-  const deleteMenuItem = (itemId) => {
+  const deleteMenuItem = async (itemId) => {
     setMenuItems((prev) => prev.filter((item) => item.id !== itemId));
+    try {
+      await pushMenuItemDelete(itemId);
+    } catch {
+      // Keep local deletion intact if backend is offline
+    }
   };
 
   const markAllAlertsRead = () => {
-    setReadOrderAlerts(orders.filter((o) => o.status === "Pending").map((o) => o.id));
+    setReadOrderAlerts(
+      orders.filter((o) => o.status === "Pending").map((o) => o.id)
+    );
   };
+
+  const clearSyncNotice = () => setSyncNotice("");
 
   const resetDemoData = () => {
     setOrders(INITIAL_ORDERS);
     setMenuItems(INITIAL_MENU_ITEMS);
+    setFrequentImages(loadFrequentImages(INITIAL_MENU_ITEMS));
     setReadOrderAlerts([]);
+    setSyncNotice("");
   };
 
   const derived = useMemo(() => {
@@ -140,7 +262,8 @@ export function AdminProvider({ children }) {
 
         for (const line of order.items || []) {
           const key = line.name;
-          dishUnitsToday[key] = (dishUnitsToday[key] || 0) + (Number(line.quantity) || 1);
+          dishUnitsToday[key] =
+            (dishUnitsToday[key] || 0) + (Number(line.quantity) || 1);
         }
       }
     }
@@ -150,7 +273,6 @@ export function AdminProvider({ children }) {
 
     const recentOrders = orders.slice(0, 5);
 
-    // Build top dishes today combining baseline lunch/dinner service + live order lines
     const baselineTodayOrders = {
       "Jollof Rice": 27,
       "Suya Platter": 19,
@@ -168,6 +290,7 @@ export function AdminProvider({ children }) {
           name: item.name,
           category: item.category,
           emoji: item.emoji,
+          image: item.image || "",
           ordersCount,
           price: item.price,
           baseMonthlyUnits: item.baseMonthlyUnits || 0,
@@ -247,6 +370,10 @@ export function AdminProvider({ children }) {
       value={{
         orders,
         menuItems,
+        frequentImages,
+        backendConfigured: isBackendConfigured(),
+        syncNotice,
+        clearSyncNotice,
         ...derived,
         updateOrderStatus,
         acceptOrder,
@@ -254,6 +381,7 @@ export function AdminProvider({ children }) {
         updateMenuItem,
         toggleMenuItemAvailability,
         deleteMenuItem,
+        removeFrequentImage,
         markAllAlertsRead,
         resetDemoData,
       }}

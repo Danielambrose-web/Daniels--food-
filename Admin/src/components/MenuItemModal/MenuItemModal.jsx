@@ -1,11 +1,19 @@
-import { useEffect, useState } from "react";
-import { CloseIcon } from "../Icons";
+import { useEffect, useRef, useState } from "react";
+import { CloseIcon, UploadCloudIcon } from "../Icons";
+import { compressImageFile } from "../../utils/imageStorage";
 import "./MenuItemModal.css";
 
 const EMOJI_CHOICES = ["🍚", "🍢", "🥘", "🍗", "🍛", "🍲", "🍖", "🥗", "🍤", "🥤"];
 const CATEGORY_SUGGESTIONS = ["Rice Dishes", "Grills", "Soups", "Sides", "Drinks"];
 
-function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
+function MenuItemModalContent({
+  item,
+  frequentImages = [],
+  onRemoveFrequentImage,
+  onClose,
+  onSave,
+  onDelete,
+}) {
   const [name, setName] = useState(item?.name || "");
   const [category, setCategory] = useState(item?.category || "Rice Dishes");
   const [price, setPrice] = useState(item ? String(item.price ?? "") : "");
@@ -14,8 +22,15 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
   );
   const [description, setDescription] = useState(item?.description || "");
   const [emoji, setEmoji] = useState(item?.emoji || "🍚");
+  const [image, setImage] = useState(item?.image || "");
+  const [imageName, setImageName] = useState(item?.imageName || "");
+  const [imageFile, setImageFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const [available, setAvailable] = useState(item ? item.available !== false : true);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     const handleKey = (event) => {
@@ -27,6 +42,49 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
 
   const isEditing = Boolean(item);
 
+  const handleSelectedFile = async (file) => {
+    if (!file) return;
+    setUploadError("");
+    setIsProcessingImage(true);
+    try {
+      const { dataUrl, fileName } = await compressImageFile(file);
+      setImage(dataUrl);
+      setImageName(fileName);
+      setImageFile(file);
+    } catch (error) {
+      setUploadError(error.message || "Could not process image.");
+    } finally {
+      setIsProcessingImage(false);
+    }
+  };
+
+  const handleFileInputChange = (event) => {
+    const file = event.target.files?.[0];
+    if (file) handleSelectedFile(file);
+    event.target.value = "";
+  };
+
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) handleSelectedFile(file);
+  };
+
+  const handleSelectFrequent = (entry) => {
+    setUploadError("");
+    setImage(entry.src);
+    setImageName(entry.name || "Saved food image");
+    setImageFile(null);
+  };
+
+  const handleClearImage = () => {
+    setImage("");
+    setImageName("");
+    setImageFile(null);
+    setUploadError("");
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!name.trim()) return;
@@ -37,6 +95,9 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
       prepMinutes: Number(prepMinutes) || 20,
       description: description.trim(),
       emoji,
+      image,
+      imageName: imageName || name.trim(),
+      imageFile,
       available,
     });
     onClose();
@@ -66,21 +127,163 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
         </div>
 
         <form className="menu-modal__form" onSubmit={handleSubmit}>
+          {/* Food Image Upload Space */}
           <div className="menu-modal__field">
-            <label>Dish Icon</label>
-            <div className="menu-modal__emoji-row">
-              {EMOJI_CHOICES.map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  className={`menu-modal__emoji-btn${emoji === choice ? " is-selected" : ""}`}
-                  onClick={() => setEmoji(choice)}
-                >
-                  {choice}
-                </button>
-              ))}
+            <div className="menu-modal__field-head">
+              <label>Food Image</label>
+              <span className="menu-modal__sync-hint">
+                Saved locally &amp; synced to backend on save
+              </span>
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="menu-modal__file-input"
+              onChange={handleFileInputChange}
+            />
+
+            {image ? (
+              <div className="menu-modal__preview-box">
+                <img
+                  src={image}
+                  alt={name || "Selected food preview"}
+                  className="menu-modal__preview-img"
+                />
+                <div className="menu-modal__preview-bar">
+                  <span className="menu-modal__preview-name">
+                    {imageName || "Food image"}
+                  </span>
+                  <div className="menu-modal__preview-actions">
+                    <button
+                      type="button"
+                      className="menu-modal__preview-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Change
+                    </button>
+                    <button
+                      type="button"
+                      className="menu-modal__preview-btn menu-modal__preview-btn--remove"
+                      onClick={handleClearImage}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                className={`menu-modal__dropzone${isDragging ? " is-dragging" : ""}`}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+              >
+                <div className="menu-modal__dropzone-icon">
+                  <UploadCloudIcon size={22} />
+                </div>
+                <div className="menu-modal__dropzone-title">
+                  {isProcessingImage
+                    ? "Processing food image..."
+                    : "Click to upload or drag & drop food image"}
+                </div>
+                <div className="menu-modal__dropzone-sub">
+                  PNG, JPG, or WEBP · Max 5 MB
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="menu-modal__error" role="alert">
+                {uploadError}
+              </div>
+            )}
           </div>
+
+          {/* Frequently Used Images */}
+          <div className="menu-modal__field">
+            <div className="menu-modal__field-head">
+              <label>Frequently Used Images</label>
+              <span className="menu-modal__count-pill">
+                {frequentImages.length} saved
+              </span>
+            </div>
+
+            {frequentImages.length === 0 ? (
+              <div className="menu-modal__frequent-empty">
+                Images you upload and save for dishes will appear here for quick reuse.
+              </div>
+            ) : (
+              <div className="menu-modal__frequent-grid">
+                {frequentImages.map((entry) => {
+                  const isSelected = image === entry.src;
+                  return (
+                    <div
+                      key={entry.id}
+                      className={`menu-modal__frequent-item${isSelected ? " is-selected" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="menu-modal__frequent-select"
+                        title={entry.name || "Use this image"}
+                        onClick={() => handleSelectFrequent(entry)}
+                      >
+                        <img src={entry.src} alt={entry.name || "Saved food"} />
+                        {entry.usageCount > 1 && (
+                          <span className="menu-modal__frequent-uses">
+                            {entry.usageCount}×
+                          </span>
+                        )}
+                      </button>
+
+                      {onRemoveFrequentImage && (
+                        <button
+                          type="button"
+                          className="menu-modal__frequent-delete"
+                          aria-label={`Remove ${entry.name || "saved image"} from frequently used`}
+                          onClick={() => onRemoveFrequentImage(entry.id)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Fallback Emoji Picker (shown when no photo is selected) */}
+          {!image && (
+            <div className="menu-modal__field">
+              <label>Fallback Icon (when no photo is uploaded)</label>
+              <div className="menu-modal__emoji-row">
+                {EMOJI_CHOICES.map((choice) => (
+                  <button
+                    key={choice}
+                    type="button"
+                    className={`menu-modal__emoji-btn${emoji === choice ? " is-selected" : ""}`}
+                    onClick={() => setEmoji(choice)}
+                  >
+                    {choice}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="menu-modal__row">
             <div className="menu-modal__field">
@@ -146,7 +349,7 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
             <label htmlFor="dish-description">Description</label>
             <textarea
               id="dish-description"
-              rows="3"
+              rows="2"
               placeholder="Short description of the dish..."
               value={description}
               onChange={(event) => setDescription(event.target.value)}
@@ -220,6 +423,8 @@ function MenuItemModalContent({ item, onClose, onSave, onDelete }) {
 export default function MenuItemModal({
   isOpen,
   item,
+  frequentImages,
+  onRemoveFrequentImage,
   onClose,
   onSave,
   onDelete,
@@ -230,6 +435,8 @@ export default function MenuItemModal({
     <MenuItemModalContent
       key={item?.id || "new"}
       item={item}
+      frequentImages={frequentImages}
+      onRemoveFrequentImage={onRemoveFrequentImage}
       onClose={onClose}
       onSave={onSave}
       onDelete={onDelete}

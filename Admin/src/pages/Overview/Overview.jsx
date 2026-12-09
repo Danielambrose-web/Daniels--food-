@@ -115,8 +115,16 @@ export default function Overview({ onNavigate }) {
             {topDishesToday.map((dish) => (
               <li key={dish.id} className="top-dishes__item">
                 <div className="top-dishes__left">
-                  <div className="top-dishes__thumb" aria-hidden="true">
-                    {dish.emoji}
+                  <div className="top-dishes__thumb" aria-hidden={!dish.image}>
+                    {dish.image ? (
+                      <img
+                        src={dish.image}
+                        alt={dish.name}
+                        className="top-dishes__img"
+                      />
+                    ) : (
+                      dish.emoji
+                    )}
                   </div>
                   <div>
                     <div className="top-dishes__name">{dish.name}</div>

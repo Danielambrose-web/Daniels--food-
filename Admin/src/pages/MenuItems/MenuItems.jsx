@@ -13,10 +13,14 @@ import "./MenuItems.css";
 export default function MenuItems() {
   const {
     menuItems,
+    frequentImages,
+    syncNotice,
+    clearSyncNotice,
     addMenuItem,
     updateMenuItem,
     toggleMenuItemAvailability,
     deleteMenuItem,
+    removeFrequentImage,
   } = useAdmin();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -164,15 +168,47 @@ export default function MenuItems() {
         </div>
       </div>
 
+      {syncNotice && (
+        <div className="menu-sync-banner" role="status">
+          <span>{syncNotice}</span>
+          <button
+            type="button"
+            className="menu-sync-banner__close"
+            onClick={clearSyncNotice}
+            aria-label="Dismiss status message"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="menu-grid">
         {filteredItems.map((item) => (
           <article
             key={item.id}
             className={`dish-card${item.available ? "" : " is-unavailable"}`}
           >
-            <div className="dish-card__preview" aria-hidden="true">
-              <span className="dish-card__emoji">{item.emoji}</span>
-            </div>
+            <button
+              type="button"
+              className="dish-card__preview"
+              aria-label={`Change image for ${item.name}`}
+              onClick={() => openEditModal(item)}
+            >
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="dish-card__img"
+                />
+              ) : (
+                <>
+                  <span className="dish-card__emoji" aria-hidden="true">
+                    {item.emoji}
+                  </span>
+                  <span className="dish-card__upload-cue">+ Upload food img</span>
+                </>
+              )}
+            </button>
 
             <div className="dish-card__body">
               <h2 className="dish-card__name">{item.name}</h2>
@@ -222,6 +258,8 @@ export default function MenuItems() {
       <MenuItemModal
         isOpen={modalState.open}
         item={modalState.item}
+        frequentImages={frequentImages}
+        onRemoveFrequentImage={removeFrequentImage}
         onClose={closeModal}
         onSave={handleSaveItem}
         onDelete={deleteMenuItem}
